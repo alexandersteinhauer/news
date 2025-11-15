@@ -12,5 +12,14 @@ migrate-up:
 migrate-down:
     goose down
 
-run:
-    env $(xargs <.env) go run .
+run-infra:
+    env $(xargs <.env) docker compose up
+
+run-api:
+    env $(xargs <.env) go run ./cmd/api
+
+run-worker:
+    env $(xargs <.env) go run ./cmd/worker
+
+run-temporal:
+    temporal server start-dev

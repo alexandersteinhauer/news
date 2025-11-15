@@ -39,3 +39,33 @@ func (q *Queries) GetStories(ctx context.Context) ([]Story, error) {
 	}
 	return items, nil
 }
+
+const upsertStory = `-- name: UpsertStory :one
+INSERT INTO stories (ext_id, title, url)
+VALUES ($1, $2, $3)
+ON CONFLICT(ext_id)
+DO UPDATE SET
+    title = EXCLUDED.title,
+    url = EXCLUDED.url
+RETURNING id, ext_id, title, url, created_at, updated_at
+`
+
+type UpsertStoryParams struct {
+	ExtID string
+	Title string
+	Url   string
+}
+
+func (q *Queries) UpsertStory(ctx context.Context, arg UpsertStoryParams) (Story, error) {
+	row := q.db.QueryRow(ctx, upsertStory, arg.ExtID, arg.Title, arg.Url)
+	var i Story
+	err := row.Scan(
+		&i.ID,
+		&i.ExtID,
+		&i.Title,
+		&i.Url,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
