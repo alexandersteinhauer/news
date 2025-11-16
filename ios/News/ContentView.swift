@@ -9,7 +9,7 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             List(stories) { story in
-                Text(story.title)
+                StoryRowView(story: story)
             }
             .listStyle(.plain)
             .navigationTitle("Stories")
