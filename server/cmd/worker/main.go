@@ -34,6 +34,7 @@ func main() {
 	}
 	worker.RegisterActivity(&a)
 	worker.RegisterWorkflow(nw.IngestHNFrontPage)
+	worker.RegisterWorkflow(nw.IngestTagesschau)
 
 	err = worker.Run(tw.InterruptCh())
 	if err != nil {
