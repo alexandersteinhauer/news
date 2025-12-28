@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/oapi-codegen/runtime"
 	strictnethttp "github.com/oapi-codegen/runtime/strictmiddleware/nethttp"
 )
 
@@ -21,11 +22,17 @@ type Story struct {
 	Url   string `json:"url"`
 }
 
+// GetStoriesParams defines parameters for GetStories.
+type GetStoriesParams struct {
+	// Q Search query string
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+}
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// Get all stories
 	// (GET /stories)
-	GetStories(w http.ResponseWriter, r *http.Request)
+	GetStories(w http.ResponseWriter, r *http.Request, params GetStoriesParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -40,8 +47,21 @@ type MiddlewareFunc func(http.Handler) http.Handler
 // GetStories operation middleware
 func (siw *ServerInterfaceWrapper) GetStories(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetStoriesParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "q", r.URL.Query(), &params.Q)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetStories(w, r)
+		siw.Handler.GetStories(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -177,6 +197,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 }
 
 type GetStoriesRequestObject struct {
+	Params GetStoriesParams
 }
 
 type GetStoriesResponseObject interface {
@@ -237,8 +258,10 @@ type strictHandler struct {
 }
 
 // GetStories operation middleware
-func (sh *strictHandler) GetStories(w http.ResponseWriter, r *http.Request) {
+func (sh *strictHandler) GetStories(w http.ResponseWriter, r *http.Request, params GetStoriesParams) {
 	var request GetStoriesRequestObject
+
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetStories(ctx, request.(GetStoriesRequestObject))

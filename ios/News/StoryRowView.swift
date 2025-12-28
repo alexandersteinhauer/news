@@ -24,6 +24,6 @@ struct StoryRowView: View {
     }
 }
 
-#Preview {
+#Preview(traits: .sizeThatFitsLayout) {
     StoryRowView(story: .init(id: "", title: "Story Title", url: "https://example.org"))
 }

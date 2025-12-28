@@ -19,18 +19,33 @@ func NewServer(q *db.Queries) Server {
 }
 
 func (s *Server) GetStories(ctx context.Context, request GetStoriesRequestObject) (GetStoriesResponseObject, error) {
-	dbStories, err := s.q.GetStories(ctx)
-	if err != nil {
-		return GetStories500Response{}, nil
-	}
-
 	stories := GetStories200JSONResponse{}
-	for _, story := range dbStories {
-		stories = append(stories, Story{
-			Id:    strconv.Itoa(int(story.ID)),
-			Title: story.Title,
-			Url:   story.Url,
-		})
+	if request.Params.Q != nil {
+		dbStories, err := s.q.GetStoriesByQuery(ctx, *request.Params.Q)
+		if err != nil {
+			return GetStories500Response{}, nil
+		}
+
+		for _, story := range dbStories {
+			stories = append(stories, Story{
+				Id:    strconv.Itoa(int(story.ID)),
+				Title: story.Title,
+				Url:   story.Url,
+			})
+		}
+	} else {
+		dbStories, err := s.q.GetStories(ctx)
+		if err != nil {
+			return GetStories500Response{}, nil
+		}
+
+		for _, story := range dbStories {
+			stories = append(stories, Story{
+				Id:    strconv.Itoa(int(story.ID)),
+				Title: story.Title,
+				Url:   story.Url,
+			})
+		}
 	}
 
 	return stories, nil

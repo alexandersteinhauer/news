@@ -9,6 +9,13 @@ paths:
     get:
       summary: Get all stories
       operationId: getStories
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Search query string
       responses:
         "200":
           description: List of stories

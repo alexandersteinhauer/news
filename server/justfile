@@ -23,3 +23,6 @@ run-worker:
 
 run-temporal:
     temporal server start-dev
+
+ingest-hn:
+    env $(xargs <.env) go run ./cmd/cli ingest hn

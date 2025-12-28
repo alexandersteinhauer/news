@@ -7,6 +7,8 @@ package db
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const getStories = `-- name: GetStories :many
@@ -29,6 +31,52 @@ func (q *Queries) GetStories(ctx context.Context) ([]Story, error) {
 			&i.Url,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getStoriesByQuery = `-- name: GetStoriesByQuery :many
+SELECT s.id, s.ext_id, s.title, s.url, s.created_at, s.updated_at, ts_rank_cd(to_tsvector('english', s.title), query) AS rank
+FROM stories s, websearch_to_tsquery('english', $1) query
+WHERE query @@ to_tsvector('english', s.title)
+ORDER BY rank DESC
+LIMIT 10
+`
+
+type GetStoriesByQueryRow struct {
+	ID        int32
+	ExtID     string
+	Title     string
+	Url       string
+	CreatedAt pgtype.Timestamp
+	UpdatedAt pgtype.Timestamp
+	Rank      float32
+}
+
+func (q *Queries) GetStoriesByQuery(ctx context.Context, websearchToTsquery string) ([]GetStoriesByQueryRow, error) {
+	rows, err := q.db.Query(ctx, getStoriesByQuery, websearchToTsquery)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetStoriesByQueryRow
+	for rows.Next() {
+		var i GetStoriesByQueryRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ExtID,
+			&i.Title,
+			&i.Url,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Rank,
 		); err != nil {
 			return nil, err
 		}
