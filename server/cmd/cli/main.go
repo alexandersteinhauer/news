@@ -7,7 +7,6 @@ import (
 
 	nw "news/worker"
 
-	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 	tc "go.temporal.io/sdk/client"
 )
@@ -62,10 +61,7 @@ func main() {
 func runIngestHN(cmd *cobra.Command, args []string) error {
 	ctx := context.Background()
 
-	workflowID := fmt.Sprintf("ingest-hn-%s", uuid.New().String())
-
 	opts := tc.StartWorkflowOptions{
-		ID:        workflowID,
 		TaskQueue: "default",
 	}
 
